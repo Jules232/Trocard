@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trocard</title>
+<style>
+:root{--bg:#17102e;--pn:#231a42;--ln:#3a2d66;--tx:#f3eeff;--mu:#a99bd1;--ac:#ff8a2b;--ok:#36e5c8;--ko:#ff4f8b}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 ui-rounded,"Arial Rounded MT Bold",Nunito,system-ui,sans-serif;max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(86px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px 12px}
+h1{font-size:26px;font-weight:900;letter-spacing:-.5px}
+.st{display:flex;gap:10px;font-weight:700;font-size:14px;text-align:right}
+.st small{display:block;color:var(--mu);font-weight:400;font-size:11px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:17px;margin-bottom:4px}
+small,.mu{color:var(--mu)}
+button,.big{font:inherit;font-weight:800;background:var(--ac);color:#2a1300;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;width:100%;margin-top:8px;display:block;text-align:center}
+button:disabled{opacity:.35}button.b2{background:var(--ln);color:var(--tx)}
+.big{font-size:20px;padding:26px 16px;border-radius:20px}
+.row{display:flex;gap:8px}.row button{margin-top:8px}
+input[type=text],textarea{width:100%;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:10px;margin-top:6px}
+textarea{height:84px;font-size:12px;word-break:break-all}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.it{background:var(--pn);border:2px solid var(--c);border-radius:14px;padding:5px;cursor:pointer;min-width:0}
+.it.on{outline:3px solid var(--tx);outline-offset:2px}
+.it img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block}
+.it b{display:block;font-size:12px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it small{font-size:11px}
+.pv{display:flex;gap:12px;align-items:center}.pv img{width:84px;height:84px;border-radius:14px;border:3px solid var(--c)}
+.sets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sets span{background:var(--bg);border-radius:20px;padding:3px 10px;font-size:13px}
+.ring{position:relative;width:210px;height:210px;border-radius:50%;margin:18px auto}
+.ring:after{content:"";position:absolute;inset:20px;background:var(--pn);border-radius:50%}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;font-weight:900;z-index:2}
+#nd{position:absolute;left:calc(50% - 3px);top:-8px;width:6px;height:113px;background:var(--tx);border-radius:3px;transform-origin:50% 100%;z-index:3}
+.xs button{margin:0}
+.xs button.on{background:var(--tx)}
+.res{text-align:center;font-weight:800;font-size:17px;min-height:26px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--pn);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mu);margin:0;border-radius:0;padding:10px 0;font-size:12px;font-weight:700}
+nav button.on{color:var(--ac)}nav i{display:block;font-style:normal;font-size:22px}
+.ts{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);background:var(--tx);color:var(--bg);font-weight:800;padding:10px 16px;border-radius:12px;transition:transform .3s;z-index:9;max-width:90%}
+.ts.on{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>Trocard</h1><div class="st" id="hd"></div></header>
+<main id="mn"></main>
+<nav id="nv"></nav><div class="ts" id="ts"></div>
+<script>
+const $=s=>document.querySelector(s);
+const TN=["Commun","Peu commun","Rare","Épique","Légendaire"],TC=["#a99bd1","#4dd2ff","#7dff9a","#c58bff","#ffb02e"],
+FN=["Feu","Soleil","Jungle","Océan","Néon","Brume"],FE=["🔥","☀️","🌿","🌊","🔮","🌫️"],FH=[5,40,125,210,290,0];
+let S;try{S=JSON.parse(localStorage.tc)}catch(e){}
+S=S||{c:60,items:[],esc:{},seen:{},name:"Joueur"+(100+Math.random()*900|0),sc:6,la:Date.now(),t:Date.now()};
+let tab="scan",V={},U={x:2,a:0},E={},P=null,K=0;
+const save=()=>{try{localStorage.tc=JSON.stringify(S)}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const enc=o=>"TC."+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>{try{s=s.trim();if(s.slice(0,3)!="TC.")return;return JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))))}catch(e){}};
+const msg=t=>{const e=$("#ts");e.textContent=t;e.className="ts on";setTimeout(()=>e.className="ts",2600)};
+const val=(t,h)=>Math.round(8*2.3**t*(.8+.4*h));
+const ham=(a,b)=>{let n=0;for(let i=0;i<64;i++)n+=a[i]!=b[i];return n};
+const own=i=>S.items.some(x=>x.i==i);
+const sets=()=>FN.reduce((a,_,f)=>a+Math.floor(S.items.filter(i=>i.f==f).length/3),0);
+const inc=()=>S.items.reduce((a,i)=>a+i.v,0)*.02*(1+.5*sets());
+const rng=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296};
+// Nettoie un objet reçu d'un ami (code collé = donnée non fiable)
+const cl=o=>({i:String(o.i).replace(/\W/g,"").slice(0,12)||uid(),n:String(o.n).slice(0,24),v:Math.max(1,+o.v|0),t:Math.min(4,Math.max(0,+o.t|0)),f:Math.min(5,Math.max(0,+o.f|0)),h:String(o.h).slice(0,64).padEnd(64,"0"),u:Math.min(9,+o.u|0),p:/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.p)?o.p:""});
+
+// ---- Scan : l'image devient une carte (couleur = famille, vivacité + netteté = rareté)
+function an(im){
+ const c=document.createElement("canvas");c.width=c.height=48;const x=c.getContext("2d"),w=im.width,h=im.height,s=Math.min(w,h);
+ x.drawImage(im,(w-s)/2,(h-s)/2,s,s,0,0,48,48);
+ const d=x.getImageData(0,0,48,48).data,g=[];let R=0,G=0,B=0,sa=0,ed=0;
+ for(let i=0;i<d.length;i+=4){R+=d[i];G+=d[i+1];B+=d[i+2];sa+=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);g.push((d[i]+d[i+1]+d[i+2])/3)}
+ for(let j=0;j<2304;j++)if(j%48<47)ed+=Math.abs(g[j]-g[j+1]);
+ R/=2304;G/=2304;B/=2304;sa/=2304*255;ed/=2256;
+ let hu=0;const mx=Math.max(R,G,B),dl=mx-Math.min(R,G,B);
+ if(dl){hu=60*(mx==R?((G-B)/dl+6)%6:mx==G?(B-R)/dl+2:(R-G)/dl+4)}
+ const f=sa<.1?5:hu<20||hu>=340?0:hu<70?1:hu<170?2:hu<260?3:4;
+ let hs="";for(let y=0;y<8;y++)for(let k=0;k<8;k++)hs+=g[y*288+k*5]>g[y*288+k*5+5]?1:0;
+ const hf=parseInt(hs.slice(0,10),2)/1023,sc=.45*Math.min(1,sa*2.2)+.4*Math.min(1,ed/20)+.15*hf;
+ const t=sc<.3?0:sc<.42?1:sc<.55?2:sc<.7?3:4,dup=S.items.some(i=>ham(i.h,hs)<9);
+ const c2=document.createElement("canvas");c2.width=c2.height=56;c2.getContext("2d").drawImage(im,(w-s)/2,(h-s)/2,s,s,0,0,56,56);
+ return{p:c2.toDataURL("image/jpeg",.6),t,f,h:hs,dup,v:Math.max(1,Math.round(val(t,hf)*(dup?.15:1))),n:"Truc "+FN[f].toLowerCase()};
+}
+function sc(inp){const f=inp.files[0];inp.value="";if(!f)return;
+ if(S.sc<1)return msg("Plus de charges ⚡ : attends ou recharge.");
+ const im=new Image();im.onload=()=>{S.sc--;P=an(im);save();render()};im.onerror=()=>msg("Image illisible");im.src=URL.createObjectURL(f)}
+function keep(){const n=($("#nm").value.trim()||P.n).slice(0,24);S.items.push({i:uid(),n,v:P.v,t:P.t,f:P.f,h:P.h,p:P.p,u:0});P=null;save();msg("Ajouté à la vitrine");render()}
+function box(){if(S.c<120)return msg("Pas assez de 🪙");S.c-=120;
+ const r=Math.random(),t=r<.5?0:r<.8?1:r<.94?2:r<.99?3:4,f=Math.random()*6|0,c=document.createElement("canvas");c.width=c.height=56;const x=c.getContext("2d");
+ x.fillStyle="#17102e";x.fillRect(0,0,56,56);
+ for(let i=0;i<9;i++){x.fillStyle=`hsla(${FH[f]+Math.random()*50-25},${f==5?8:75}%,${25+Math.random()*45}%,.85)`;x.beginPath();x.arc(Math.random()*56,Math.random()*56,8+Math.random()*22,0,7);x.fill()}
+ const it={i:uid(),n:"Colis "+FN[f].toLowerCase(),v:val(t,Math.random()),t,f,h:Array.from({length:64},()=>Math.random()<.5?1:0).join(""),p:c.toDataURL("image/jpeg",.6),u:0};
+ S.items.push(it);V.s=it.i;tab="vitrine";save();msg("Colis ouvert : "+TN[t]+" !");render()}
+function rech(){if(S.c<40)return msg("Pas assez de 🪙");S.c-=40;S.sc=Math.min(6,S.sc+3);save();render()}
+
+// ---- Vitrine
+function sell(){const it=S.items.find(i=>i.i==V.s);if(!it)return;S.c+=Math.round(it.v/2);S.items=S.items.filter(i=>i!==it);V.s=null;save();render()}
+// ---- Upgrade : x fois la valeur, ou l'objet disparaît
+function up(){const it=S.items.find(i=>i.i==U.s);if(!it||U.b)return;
+ const ch=.92/U.x,r=Math.random(),nd=$("#nd");U.b=1;U.m="";nd.style.transition="none";nd.style.transform="rotate(0)";nd.offsetWidth;
+ nd.style.transition="transform 2.6s cubic-bezier(.12,.7,.1,1)";nd.style.transform=`rotate(${1080+r*360}deg)`;
+ setTimeout(()=>{U.b=0;U.a=r*360;
+  if(r<ch){it.v=Math.round(it.v*U.x);it.t=Math.min(4,it.t+(U.x>=5?2:1));it.u=Math.min(9,it.u+1);U.m=`<span style="color:var(--ok)">Gagné ! ${esc(it.n)} vaut maintenant ${it.v} 🪙</span>`}
+  else{S.items=S.items.filter(i=>i!==it);U.s=null;U.m=`<span style="color:var(--ko)">Raté… ${esc(it.n)} est parti en fumée.</span>`}
+  save();render()},2800)}
+// ---- Échange entre amis : des codes à coller dans WhatsApp / Discord (aucun serveur)
+function mkD(){const it=S.items.find(i=>i.i==E.s);if(!it)return msg("Choisis un objet");
+ const n=uid();S.esc[n]=it;S.items=S.items.filter(i=>i!==it);E.out=enc({k:"D",n,a:S.name,it});E.s=null;save();render()}
+function cancel(n){S.items.push(S.esc[n]);delete S.esc[n];save();render()}
+function rcv(){const o=dec($("#cd").value);if(!o)return msg("Code invalide");
+ if(o.k=="D"){if(S.esc[o.n])return msg("C’est ton propre défi !");if(S.seen[o.n])return msg("Défi déjà réglé");
+  E.d={n:o.n,a:String(o.a).slice(0,16),it:cl(o.it)};E.res=null;render()}
+ else if(o.k=="R"){const it=S.esc[o.n];if(!it)return msg("Code inconnu ou déjà utilisé");delete S.esc[o.n];
+  if(o.w=="A"){S.items.push(it);if(o.b){const b=cl(o.b);if(!own(b.i))S.items.push(b)}E.m="Gagné ! Tu récupères ta mise et celle de ton adversaire."}
+  else E.m="Perdu… ton objet est parti chez ton adversaire.";save();render()}}
+function acc(){const it=S.items.find(i=>i.i==E.s),d=E.d;if(!it||!d)return msg("Choisis ta mise");
+ const pB=it.v/(it.v+d.it.v),win=rng(d.n+d.it.i+it.i)<pB;S.items=S.items.filter(i=>i!==it);S.seen[d.n]=1;
+ if(win&&!own(d.it.i))S.items.push(d.it);
+ E.res={win,a:d.a,code:enc({k:"R",n:d.n,w:win?"B":"A",b:it})};E.d=null;E.s=null;save();render()}
+function cp(id){const e=$("#"+id);e.select();try{navigator.clipboard.writeText(e.value)}catch(x){document.execCommand("copy")}msg("Code copié")}
+
+// ---- Affichage
+const grid=(l,sel,fn)=>l.length?`<div class="g">${l.map(i=>`<div class="it${sel==i.i?" on":""}" style="--c:${TC[i.t]}" onclick="${fn}('${i.i}')"><img src="${i.p}" alt=""><b>${esc(i.n)}${"★".repeat(i.u)}</b><small>${i.v} 🪙 · ${FE[i.f]}</small></div>`).join("")}</div>`:`<p class="mu" style="margin:10px 0">Vitrine vide. Va scanner des objets !</p>`;
+const pickV=i=>{V.s=i;render()},pickU=i=>{if(!U.b){U.s=i;U.m="";render()}},pickE=i=>{E.s=i;render()};
+const views={
+scan:()=>`<label class="big">📸 Scanner un objet<input type="file" accept="image/*" capture="environment" hidden onchange="sc(this)"></label>
+${P?`<div class="card" style="margin-top:12px;--c:${TC[P.t]}"><div class="pv"><img src="${P.p}" alt=""><div><b style="font-size:18px;color:${TC[P.t]}">${TN[P.t]}</b><br>Famille ${FE[P.f]} ${FN[P.f]}<br>Valeur : <b>${P.v} 🪙</b>${P.dup?`<br><span style="color:var(--ko)">Déjà vu ! Valeur ÷ 7</span>`:""}</div></div>
+<input type="text" id="nm" maxlength="24" placeholder="${P.n}"><button onclick="keep()">Ajouter à la vitrine</button></div>`:`<div class="card" style="margin-top:12px"><h2>Comment ça marche</h2>
+Photographie un vrai objet autour de toi : stylo, sac, chaussure, plante… Plus ses couleurs sont vives et plus l’image est nette, plus il est rare. Un objet déjà scanné ne vaut presque rien : explore le lycée !</div>`}
+<div class="card"><h2>Boutique</h2><small>Tes objets rapportent des 🪙 même quand tu n’es pas là.</small>
+<div class="row"><button class="b2" onclick="rech()">⚡ +3 scans<br>40 🪙</button><button class="b2" onclick="box()">📦 Colis mystère<br>120 🪙</button></div></div>`,
+vitrine:()=>{const it=S.items.find(i=>i.i==V.s);return`<div class="card"><h2>${S.items.length} objets · ${S.items.reduce((a,i)=>a+i.v,0)} 🪙 de valeur</h2>Revenu passif : <b>+${inc().toFixed(1)} 🪙/min</b>
+<div class="sets">${FN.map((n,f)=>{const c=S.items.filter(i=>i.f==f).length;return`<span>${FE[f]} ${c}${c>=3?" ✅":""}</span>`}).join("")}</div><small>3 objets d’une même famille = série complète : +50 % de revenu par série.</small></div>
+${grid(S.items,V.s,"pickV")}${it?`<button class="b2" onclick="sell()">Vendre ${esc(it.n)} · +${Math.round(it.v/2)} 🪙</button>`:""}`},
+upgrade:()=>{const it=S.items.find(i=>i.i==U.s),ch=.92/U.x;return`<div class="card"><h2>Upgrade</h2>Choisis un objet et un multiplicateur. Si l’aiguille tombe dans la zone verte, sa valeur est multipliée. Sinon, il disparaît.</div>
+${grid(S.items,U.s,"pickU")}
+<div class="row xs">${[2,3,5,10].map(x=>`<button class="${U.x==x?"":"b2"}" onclick="U.x=${x};U.m='';render()">×${x}</button>`).join("")}</div>
+<div class="ring" style="background:conic-gradient(var(--ok) 0 ${ch*360}deg,#3a2d66 0)"><i id="nd" style="transform:rotate(${U.a}deg)"></i><span>${Math.round(ch*100)}%</span></div>
+<div class="res">${U.m||(it?`${it.v} 🪙 → ${it.v*U.x} 🪙`:"Choisis un objet")}</div>
+<button onclick="up()" ${it&&!U.b?"":"disabled"}>Tenter ma chance</button>`},
+echange:()=>{const d=E.d,r=E.res,esk=Object.keys(S.esc);return`<div class="card"><h2>Défi entre amis</h2>Pas de serveur : vous échangez des codes par message. Chacun mise un objet, le gagnant prend les deux. Plus ta mise est chère, plus tu as de chances.
+<input type="text" maxlength="16" value="${esc(S.name)}" onchange="S.name=this.value.slice(0,16)||'Joueur';save()"></div>
+${grid(S.items,E.s,"pickE")}
+<div class="card"><h2>Lancer un défi</h2><small>L’objet choisi est mis de côté jusqu’à la réponse.</small><button onclick="mkD()">Créer mon code de défi</button>
+${E.out?`<textarea id="o1" readonly>${E.out}</textarea><button class="b2" onclick="cp('o1')">Copier le code</button><small>Envoie-le à un ami, puis colle sa réponse ci-dessous.</small>`:""}
+${esk.map(n=>`<p style="margin-top:8px">⏳ ${esc(S.esc[n].n)} en jeu <a href="#" onclick="cancel('${n}');return false" style="color:var(--ac)">annuler</a></p>`).join("")}</div>
+<div class="card"><h2>Coller un code reçu</h2><textarea id="cd" placeholder="TC.…"></textarea><button class="b2" onclick="rcv()">Lire le code</button>
+${E.m?`<p class="res" style="margin-top:8px">${E.m}</p>`:""}
+${d?`<p style="margin-top:10px"><b>${esc(d.a)}</b> mise <b>${esc(d.it.n)}</b> (${d.it.v} 🪙). Choisis ta mise dans la grille.${E.s?(()=>{const m=S.items.find(i=>i.i==E.s);return m?` Tes chances : <b>${Math.round(100*m.v/(m.v+d.it.v))}%</b>`:""})():""}</p><button onclick="acc()">Relever le défi</button>`:""}
+${r?`<p class="res" style="margin-top:10px;color:${r.win?"var(--ok)":"var(--ko)"}">${r.win?"Gagné ! Tu gardes les deux objets.":"Perdu… ta mise est partie."}</p><small>Envoie ce code à ${esc(r.a)} pour qu’il valide le résultat.</small><textarea id="o2" readonly>${r.code}</textarea><button class="b2" onclick="cp('o2')">Copier la réponse</button>`:""}</div>`}
+};
+const NV=[["scan","📸","Scan"],["vitrine","🗃️","Vitrine"],["upgrade","🎰","Upgrade"],["echange","🤝","Échange"]];
+function hd(){const n=Math.ceil((1-S.sc%1)*90);$("#hd").innerHTML=`<div>🪙 ${Math.floor(S.c)}<small>+${inc().toFixed(1)}/min</small></div><div>⚡ ${Math.floor(S.sc)}/6<small>${S.sc<6?"+1 dans "+n+" s":"plein"}</small></div>`}
+function render(){hd();$("#mn").innerHTML=views[tab]();$("#nv").innerHTML=NV.map(([k,e,l])=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';render()"><i>${e}</i>${l}</button>`).join("")}
+function tick(){const n=Date.now();S.c+=inc()*Math.min(n-S.t,288e5)/6e4;S.t=n;S.sc=Math.min(6,S.sc+(n-S.la)/9e4);S.la=n;hd();if(++K%5==0)save()}
+tick();render();setInterval(tick,1000);
+document.addEventListener("visibilitychange",save);
+</script></body></html>
